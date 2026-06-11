@@ -75,3 +75,142 @@ streamlit run src/main.py
 2. **Retrieve**: FAISS vector database retrieves the top similarity-ranked chunks relevant to the user query.
 3. **Synthesize**: Chunks and questions are compiled into a custom prompt template.
 4. **Respond**: `Gemini 2.5 Flash` generates a response. Streamlit displays the response alongside detailed references citing exact page numbers and document names.
+
+
+---------------------------------------------------------------------
+
+# Implementation Plan: PDF RAG Chatbot
+
+This document details the architecture, design, and implementation plan for the **PDF RAG Chatbot** project.
+
+---
+
+## 1. High-Level Architecture
+
+The application is structured into a clean three-tier architecture:
+
+1. **Presentation Layer (Streamlit UI)**:
+   - Handles file uploading, question input, status reporting, and markdown display of the answer and retrieved source chunks.
+2. **Logic Layer (LangChain RAG Orchestrator)**:
+   - Coordinates document processing, text splitting, retrieval strategies, and conversational QA chains.
+3. **Storage & AI Layer (FAISS & Gemini API)**:
+   - **FAISS**: Local vector database storing document chunks and their embedded vectors.
+   - **Google Generative AI Embeddings**: Converts text chunks and search queries into vectors.
+   - **Gemini 2.5 Flash**: Generates contextual, retrieval-augmented answers.
+
+---
+
+## 2. End-to-End Workflow & Data Flow
+
+Below is the workflow showing the two main pipelines: ingestion and retrieval.
+
+### Data Flow Diagram
+
+```
+[ Ingestion Pipeline ]
++-------------------+      +-----------------------+      +-------------------------------+
+| Upload PDF(s)     | ---> | Extract Text (PyPDF)  | ---> | Chunk Text (Recursive Split)  |
++-------------------+      +-----------------------+      +-------------------------------+
+                                                                          |
+                                                                          v
++-------------------+      +-----------------------+      +-------------------------------+
+| Local FAISS DB    | <--- | Create FAISS Index    | <--- | Generate Embeddings           |
+| (Saved to disk)   |      |                       |      | (Google GenAI Embeddings)     |
++-------------------+      +-----------------------+      +-------------------------------+
+
+[ Retrieval & Generation Pipeline ]
++-------------------+      +-----------------------+      +-------------------------------+
+| User Question     | ---> | Embed Query           | ---> | Query FAISS Retreiver         |
++-------------------+      +-----------------------+      +-------------------------------+
+                                                                          |
+                                                                          v
++-------------------+      +-----------------------+      +-------------------------------+
+| Streamlit UI      | <--- | Gemini 2.5 Flash      | <--- | Construct QA Prompt           |
+| (Answer + Sources)|      | (Generate Answer)     |      | (Query + Top K Chunks)        |
++-------------------+      +-----------------------+      +-------------------------------+
+```
+
+---
+
+## 3. Folder Structure
+
+The project will be located at `C:\Users\thanu\.gemini\antigravity\scratch\pdf-rag-chatbot`.
+The recommended structure is as follows:
+
+```
+pdf-rag-chatbot/
+├── .env.example
+├── .gitignore
+├── pyproject.toml
+├── README.md
+└── src/
+    ├── __init__.py
+    ├── main.py            # Streamlit application entry point
+    ├── config.py          # Configuration & API Key validation
+    ├── pdf_processor.py   # PDF text extraction & recursive text splitting
+    ├── vector_store.py    # Embeddings generation, FAISS index creation & management
+    └── rag_chain.py       # LangChain retrieval QA chain logic
+```
+
+---
+
+## 4. Package List
+
+We will manage dependencies using `uv`. The primary packages include:
+
+| Package | Purpose |
+| :--- | :--- |
+| `streamlit` | User interface and file upload component. |
+| `langchain` | RAG orchestration framework. |
+| `langchain-community` | Integrations, specifically for the FAISS vector database wrapper. |
+| `langchain-google-genai` | API wrapper for Gemini models and Google Embeddings. |
+| `faiss-cpu` | In-memory vector database storage. |
+| `pypdf` | Efficient PDF parsing and text extraction. |
+| `python-dotenv` | Loads configuration and environment variables from a `.env` file. |
+
+---
+
+## 5. File Descriptions
+
+- **`pyproject.toml`**: Configures the project, Python version (3.12), and lists all necessary dependencies managed via `uv`.
+- **`.env.example`**: Defines placeholder variables (e.g., `GOOGLE_API_KEY`) for easy configuration setups.
+- **`src/config.py`**: Validates the presence of required environment keys (like `GOOGLE_API_KEY`) and exports constants (chunk size, chunk overlap, model names).
+- **`src/pdf_processor.py`**: Houses the logic for processing list of uploaded PDF files into list of documents and splitting them using `RecursiveCharacterTextSplitter`.
+- **`src/vector_store.py`**: Coordinates embedding calculation using `GoogleGenerativeAIEmbeddings` and creates or updates a local `FAISS` index stored on disk.
+- **`src/rag_chain.py`**: Connects the retriever and `ChatGoogleGenerativeAI` (Gemini 2.5 Flash) via LangChain's chains, including a custom system prompt instruction.
+- **`src/main.py`**: Streamlit app with upload buttons, chat text inputs, state management (session state for conversation history), loading indicators, and error-handling popups.
+
+---
+
+## 6. Proposed Changes
+
+All components will be created as new files under the `pdf-rag-chatbot` directory inside the scratch workspace:
+
+### [NEW] Configuration and Environment Setup
+* #### [NEW] [.env.example](file:///C:/Users/thanu/.gemini/antigravity/scratch/pdf-rag-chatbot/.env.example)
+* #### [NEW] [pyproject.toml](file:///C:/Users/thanu/.gemini/antigravity/scratch/pdf-rag-chatbot/pyproject.toml)
+* #### [NEW] [config.py](file:///C:/Users/thanu/.gemini/antigravity/scratch/pdf-rag-chatbot/src/config.py)
+
+### [NEW] Backend RAG Components
+* #### [NEW] [pdf_processor.py](file:///C:/Users/thanu/.gemini/antigravity/scratch/pdf-rag-chatbot/src/pdf_processor.py)
+* #### [NEW] [vector_store.py](file:///C:/Users/thanu/.gemini/antigravity/scratch/pdf-rag-chatbot/src/vector_store.py)
+* #### [NEW] [rag_chain.py](file:///C:/Users/thanu/.gemini/antigravity/scratch/pdf-rag-chatbot/src/rag_chain.py)
+
+### [NEW] UI Component
+* #### [NEW] [main.py](file:///C:/Users/thanu/.gemini/antigravity/scratch/pdf-rag-chatbot/src/main.py)
+
+---
+
+## 7. Verification Plan
+
+### Automated Tests
+- Since this is a lightweight frontend application, verification will focus on validation runs. We will write a sanity-check CLI script if needed, or directly perform interactive validation.
+
+### Manual Verification
+1. Run the Streamlit UI locally using: `uv run streamlit run src/main.py`
+2. Test configuration check: Run without `GOOGLE_API_KEY` in `.env` and verify Streamlit displays an input field or a clear error.
+3. Ingesting PDFs: Upload a multi-page PDF document and verify the ingestion success state.
+4. Answering queries: Ask factual questions directly answered in the PDF and evaluate:
+   - Relevance of the generated response.
+   - Display of correct document sources (page number, filename, source text snippet).
+5. Robustness check: Ask off-topic questions, upload empty/invalid files, and evaluate graceful error recovery.

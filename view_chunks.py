@@ -20,3 +20,4 @@ for i, doc in enumerate(docs.values(), start=1):
     print("=" * 50)
     print(doc.page_content)
     print()
+    
