@@ -1,0 +1,21 @@
+# Python bytecode/caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv/
+env/
+venv/
+ENV/
+
+# Streamlit config and secrets
+.streamlit/
+
+# Local Vector Database FAISS Storage
+faiss_index/
+
+# OS-specific files
+.DS_Store
+Thumbs.db
